@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MovieHub</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@latest/dist/full.css" rel="stylesheet"/>
+
+</head>
+
+<body class="bg-base-200 min-h-screen flex flex-col">
+
+<!-- NAVBAR -->
+<div class="navbar bg-base-100 shadow-md px-4">
+  <div class="flex-1">
+    <span class="text-xl font-bold">🎬 MovieHub</span>
+  </div>
+
+  <div class="flex gap-2">
+    <button class="btn btn-ghost btn-sm" onclick="showHome()">Главная</button>
+    <button class="btn btn-ghost btn-sm" onclick="showAdded()">Добавленные</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="p-8 text-center">
+  <h1 class="text-4xl font-bold">Смотри фильмы</h1>
+  <button onclick="openModal()" class="btn btn-primary mt-5">➕ Добавить видео</button>
+</div>
+
+<!-- ADDED -->
+<div id="added" class="hidden p-6">
+  <h2 class="text-2xl font-bold mb-4">📁 Добавленные</h2>
+  <div id="videoList" class="grid md:grid-cols-3 gap-4"></div>
+</div>
+
+<!-- MODAL -->
+<dialog id="modal" class="modal">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg">Добавить видео</h3>
+
+    <input type="file" id="videoFile" class="file-input w-full mt-3"/>
+    <input type="file" id="subtitleFile" class="file-input w-full mt-3"/>
+
+    <select id="quality" class="select w-full mt-3">
+      <option value="720">720p</option>
+      <option value="1080">1080p</option>
+    </select>
+
+    <div class="modal-action">
+      <button class="btn" onclick="modal.close()">Отмена</button>
+      <button class="btn btn-success" onclick="uploadVideo()">Загрузить</button>
+    </div>
+  </div>
+</dialog>
+
+<footer class="text-center p-4 text-gray-500">© 2026 MovieHub</footer>
+
+<script>
+const modal = document.getElementById("modal");
+const videoList = document.getElementById("videoList");
+
+function openModal() {
+  modal.showModal();
+}
+
+function showHome() {
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("added").classList.add("hidden");
+}
+
+function showAdded() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("added").classList.remove("hidden");
+  renderVideos();
+}
+
+// конвертация файла в base64
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+  });
+}
+
+// загрузка
+async function uploadVideo() {
+  const videoFile = document.getElementById("videoFile").files[0];
+  const subtitleFile = document.getElementById("subtitleFile").files[0];
+  const quality = document.getElementById("quality").value;
+
+  if (!videoFile) {
+    alert("Выбери видео");
+    return;
+  }
+
+  const videoBase64 = await toBase64(videoFile);
+  let subtitleBase64 = null;
+
+  if (subtitleFile) {
+    subtitleBase64 = await toBase64(subtitleFile);
+  }
+
+  const videos = JSON.parse(localStorage.getItem("videos") || "[]");
+
+  videos.push({
+    src: videoBase64,
+    subtitle: subtitleBase64,
+    quality: quality
+  });
+
+  localStorage.setItem("videos", JSON.stringify(videos));
+
+  modal.close();
+  showAdded();
+}
+
+// рендер
+function renderVideos() {
+  const videos = JSON.parse(localStorage.getItem("videos") || "[]");
+
+  videoList.innerHTML = "";
+
+  videos.forEach(v => {
+    const div = document.createElement("div");
+
+    div.innerHTML = `
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <video controls class="w-full">
+            <source src="${v.src}">
+            ${v.subtitle ? `<track src="${v.subtitle}" kind="subtitles" srclang="ru" default>` : ""}
+          </video>
+          <p>Качество: ${v.quality}p</p>
+        </div>
+      </div>
+    `;
+
+    videoList.appendChild(div);
+  });
+}
+
+// при загрузке
+renderVideos();
+</script>
+
+</body>
+</html>
